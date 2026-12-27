@@ -12,10 +12,12 @@
             <settings.externalListUrl>
                 <label>LLL:EXT:campus_events_frontend/Resources/Private/Language/locallang_be.xlf:flexforms_general.externalListUrl</label>
                 <config>
-                    <type>input</type>
+                    <type>link</type>
                     <size>40</size>
-                    <eval>required</eval>
-                    <default>https://demo.campus-events.com/</default>
+                    <allowedTypes>
+                        <numIndex index="0">url</numIndex>
+                        <numIndex index="1">page</numIndex>
+                    </allowedTypes>
                 </config>
             </settings.externalListUrl>
 
@@ -78,9 +80,11 @@
             <settings.limit>
                 <label>LLL:EXT:campus_events_frontend/Resources/Private/Language/locallang_be.xlf:flexforms_general.limit</label>
                 <config>
-                    <type>input</type>
+                    <type>number</type>
                     <size>5</size>
-                    <eval>num</eval>
+                    <range>
+                        <lower>0</lower>
+                    </range>
                 </config>
             </settings.limit>
 
@@ -220,8 +224,11 @@
             <settings.list.paginate.itemsPerPage>
                 <label>LLL:EXT:campus_events_frontend/Resources/Private/Language/locallang_be.xlf:flexforms_general.itemsPerPage</label>
                 <config>
-                    <type>input</type>
-                    <size>2</size>
+                    <type>number</type>
+                    <size>5</size>
+                    <range>
+                        <lower>0</lower>
+                    </range>
                 </config>
             </settings.list.paginate.itemsPerPage>
         </el>

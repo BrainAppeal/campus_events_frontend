@@ -22,8 +22,13 @@
     }
   ],
   "require": {
+    "brainappeal/campus_events_connector": "^6.0",
+    "typo3/cms-backend": "^13.4 || ^14.3",
     "typo3/cms-core": "^13.4 || ^14.3",
-    "brainappeal/campus_events_connector": "^6.0 || @dev"
+    "typo3/cms-extbase": "^13.4 || ^14.3",
+    "typo3/cms-fluid": "^13.4 || ^14.3",
+    "typo3/cms-frontend": "^13.4 || ^14.3",
+    "typo3/cms-install": "^13.4 || ^14.3"
   },
   "autoload": {
     "psr-4": {
@@ -36,7 +41,7 @@
   "extra": {
     "typo3/cms": {
       "extension-key": "campus_events_frontend",
-      "version": "6.0.0"
+      "version": "6.1.0"
     }
   }
 }

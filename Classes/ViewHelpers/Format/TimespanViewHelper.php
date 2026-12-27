@@ -30,7 +30,7 @@ class TimespanViewHelper extends AbstractViewHelper
         parent::initializeArguments();
 
         $this->registerArgument('timeRange', TimeRange::class, 'A time range model instance', true);
-        $this->registerArgument('format', 'string', 'The desired date format pattern (IntlDateFormatter)', false, 'dd.MM.YYYY');
+        $this->registerArgument('format', 'string', 'The desired date format pattern (IntlDateFormatter)', false, 'dd.MM.yyyy');
         $this->registerArgument('showDate', 'bool', 'Toggle display of date', false, true);
         $this->registerArgument('showTime', 'bool', 'Toggle display of time', false, true);
         $this->registerArgument('skipTimeIfMidnightOnSameDate', 'bool', 'Skip the time value, if start and end date are the same and the time is midnight', false, false);
@@ -50,14 +50,20 @@ class TimespanViewHelper extends AbstractViewHelper
         $showTime = (bool)$this->arguments['showTime'];
         $skipTimeIfMidnightOnSameDate = $showTime && (bool)$this->arguments['skipTimeIfMidnightOnSameDate'];
 
-        $start = $this->getDateTimeObj($timeRange->getStartDate());
-        $end = $this->getDateTimeObj($timeRange->getEndDate());
+        // If one of the dates is missing, only the existing one is displayed
+        $startDate = $timeRange->getStartDate() ?? $timeRange->getEndDate();
+        $endDate = $timeRange->getEndDate() ?? $startDate;
+        if ($startDate === null) {
+            return '';
+        }
+        $start = $this->getDateTimeObj($startDate);
+        $end = $this->getDateTimeObj($endDate);
         if ($format === '%a, %d.%m.%Y' || $format === 'shortDayAndDate') {
-            $format = 'EEE, dd.MM.YYYY';
+            $format = 'EEE, dd.MM.yyyy';
         } elseif ($format === '%A, %d.%m.%Y' || $format === 'longDayAndDate') {
-            $format = 'EEEE, dd.MM.YYYY';
+            $format = 'EEEE, dd.MM.yyyy';
         } elseif ($format === 'd.m.Y') {
-            $format = 'dd.MM.YYYY';
+            $format = 'dd.MM.yyyy';
         }
         $startDay = $this->format($start, $format);
         $endDay = $this->format($end, $format);
@@ -65,6 +71,7 @@ class TimespanViewHelper extends AbstractViewHelper
         if ($showTime) {
             $startTime = $this->format($start, 'HH:mm');
             $endTime = $this->format($end, 'HH:mm');
+            $skipTimeIfMidnightOnSameDate = $skipTimeIfMidnightOnSameDate && $startTime === '00:00';
             if ($showDate) {
                 if ($endDay !== $startDay) {
                     $endTime = $endDay . ', ' . $endTime;

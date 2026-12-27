@@ -7,7 +7,7 @@
             <f:if condition="{pagination.previousPageNumber} && {pagination.previousPageNumber} >= {pagination.firstPageNumber}">
                 <f:then>
                     <li class="previous page-item">
-                        <a href="{f:uri.action(action:actionName, arguments:{currentPage: pagination.previousPageNumber, overwriteDemand: overwriteDemand}, addQueryString:'untrusted', pageType: 0)}" title="{f:translate(key:'widget.pagination.previous', extensionName: extensionName)}" class="page-link">
+                        <a href="{f:uri.action(action:actionName, arguments:{currentPage: pagination.previousPageNumber, event: event}, addQueryString: 1, pageType: 0)}" title="{f:translate(key:'widget.pagination.previous', extensionName: extensionName)}" class="page-link">
                             &lt;
                         </a>
                     </li>
@@ -19,7 +19,7 @@
 
             <f:if condition="{pagination.displayRangeStart} > 1">
                 <li class="page-item first">
-                    <a href="{f:uri.action(action:actionName, arguments:{currentPage: 1, overwriteDemand: overwriteDemand}, addQueryString:'untrusted', pageType: 0)}" aria-label="{f:translate(key:'widget.pagination.first', extensionName: extensionName)}" class="page-link">
+                    <a href="{f:uri.action(action:actionName, arguments:{currentPage: 1, event: event}, addQueryString: 1, pageType: 0)}" aria-label="{f:translate(key:'widget.pagination.first', extensionName: extensionName)}" class="page-link">
                         <span class="visually-hidden">{pageLabel} </span>1
                     </a>
                 </li>
@@ -40,7 +40,7 @@
                     </f:then>
                     <f:else>
                         <li class="{itemClass}">
-                            <a href="{f:uri.action(action:actionName, arguments:{currentPage: page, overwriteDemand: overwriteDemand}, addQueryString:'untrusted', pageType: 0)}" class="page-link">
+                            <a href="{f:uri.action(action:actionName, arguments:{currentPage: page, event: event}, addQueryString: 1, pageType: 0)}" class="page-link">
                                 <span class="visually-hidden">{pageLabel} </span>{page}
                             </a>
                         </li>
@@ -56,14 +56,14 @@
                 <f:then>
                     <f:if condition="{lastDisplayPage} < {pagination.lastPageNumber}">
                         <li class="page-item last">
-                            <a href="{f:uri.action(action:actionName, arguments:{currentPage: pagination.lastPageNumber, overwriteDemand: overwriteDemand}, addQueryString:'untrusted', pageType: 0)}" class="page-link" aria-label="{f:translate(key:'widget.pagination.last', extensionName: extensionName)}">
+                            <a href="{f:uri.action(action:actionName, arguments:{currentPage: pagination.lastPageNumber, event: event}, addQueryString: 1, pageType: 0)}" class="page-link" aria-label="{f:translate(key:'widget.pagination.last', extensionName: extensionName)}">
                                 <span class="visually-hidden">{pageLabel} </span>{pagination.lastPageNumber}
                             </a>
                         </li>
                     </f:if>
 
                     <li class="page-item next">
-                        <a href="{f:uri.action(action:actionName, arguments:{currentPage: pagination.nextPageNumber, overwriteDemand: overwriteDemand}, addQueryString:'untrusted', pageType: 0)}" class="page-link" title="{f:translate(key:'widget.pagination.next', extensionName: extensionName)}">
+                        <a href="{f:uri.action(action:actionName, arguments:{currentPage: pagination.nextPageNumber, event: event}, addQueryString: 1, pageType: 0)}" class="page-link" title="{f:translate(key:'widget.pagination.next', extensionName: extensionName)}">
                             &gt;
                         </a>
                     </li>

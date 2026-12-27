@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\Cache\CacheTag;
 use TYPO3\CMS\Core\Http\ImmediateResponseException;
 use TYPO3\CMS\Core\Pagination\ArrayPaginator;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 use TYPO3\CMS\Extbase\Pagination\QueryResultPaginator;
 use TYPO3\CMS\Extbase\Persistence\Exception\InvalidQueryException;
@@ -38,29 +39,10 @@ use TYPO3\CMS\Frontend\Controller\ErrorController;
  */
 class EventController extends ActionController
 {
+    private const EVENT_TABLE = 'tx_campuseventsconnector_domain_model_event';
 
     public function __construct(protected EventRepository $eventRepository)
     {
-    }
-
-    /**
-     * We only want to set the tag once in one request, so we have to cache that statically if it has been done
-     *
-     * @var bool
-     */
-    private static bool $cacheTagsSet = false;
-
-    /**
-     * Initializes the current action
-     */
-    public function initializeAction(): void
-    {
-        if (!self::$cacheTagsSet) {
-            $cacheDataCollector = $this->request->getAttribute('frontend.cache.collector');
-            /** @var CacheDataCollector $cacheDataCollector */
-            $cacheDataCollector->addCacheTags(...array_map(fn(string $tag) => new CacheTag($tag), ['tx_campus_events']));
-            self::$cacheTagsSet = true;
-        }
     }
 
     /**
@@ -78,13 +60,17 @@ class EventController extends ActionController
         $cObj = $this->request->getAttribute('currentContentObject');
         $languageId = (int)$this->request->getAttribute('language')?->getLanguageId();
         $demand->setCurrentLanguageId($languageId);
-        $pidList = $this->settings['startingpoint'] ?? null;
         $constraints = $this->createListConstraintsBasedOnSettings($demand);
         $orderByField = ($this->settings['orderBy'] ?? null) === 'end_tstamp' ? 'endTstamp' : 'startTstamp';
         $orderByDirection = ($this->settings['orderDirection'] ?? null) === 'desc' ? 'DESC' : 'ASC';
         $orderBy = [$orderByField => $orderByDirection];
-        $events = $this->eventRepository->findListByPid($pidList, $constraints, $demand->getLimit(), $orderBy);
+        $events = $this->eventRepository->findListByPid($this->getStoragePageIds(), $constraints, $demand->getLimit(), $orderBy);
         $this->addPaginationViewParams($events);
+        $this->addCacheTags('tx_campus_events', self::EVENT_TABLE);
+        if ($demand->getMinimumTstamp() !== 0 || $demand->getMaximumTstamp() !== 0) {
+            // The timespan filter depends on the current day
+            $this->getCacheDataCollector()->restrictMaximumLifetime(max(1, strtotime('tomorrow') - time()));
+        }
         $assignedValues = [
             'events' => $events,
             'contentData' => $cObj->data,
@@ -92,6 +78,26 @@ class EventController extends ActionController
         ];
         $this->view->assignMultiple($assignedValues);
         return $this->htmlResponse();
+    }
+
+    /**
+     * Returns the pages containing the events: The pages selected in the plugin or the default storage page
+     * defined by TypoScript.
+     *
+     * @return int[]|null NULL, if the events are not restricted to certain pages
+     */
+    protected function getStoragePageIds(): ?array
+    {
+        $pageIds = GeneralUtility::intExplode(',', (string)($this->settings['startingpoint'] ?? ''), true);
+        if ($pageIds === []) {
+            $frameworkConfiguration = $this->configurationManager->getConfiguration(
+                ConfigurationManagerInterface::CONFIGURATION_TYPE_FRAMEWORK
+            );
+            $storagePid = (string)($frameworkConfiguration['persistence']['storagePid'] ?? '');
+            // Extbase uses 0 as default value, if no storagePid is defined
+            $pageIds = array_values(array_filter(GeneralUtility::intExplode(',', $storagePid, true)));
+        }
+        return $pageIds !== [] ? $pageIds : null;
     }
 
     /**
@@ -136,14 +142,15 @@ class EventController extends ActionController
         $excludeFilterCategories = $demand->getExcludeFilterCategories();
         $viewListIdList = $demand->getViewLists();
         if ($excludeFilterCategories !== null && $excludeFilterCategories !== []) {
+            $filterCategoryConstraints = [];
+            foreach ($excludeFilterCategories as $excludeFilterCategory) {
+                $filterCategoryConstraints[] = $query->contains('filterCategories', $excludeFilterCategory);
+            }
+            $hasAnyFilterCategory = $query->logicalOr(...$filterCategoryConstraints);
             if ($demand->getFilterCategoryMode() === 'include') {
-                $filterCategoryConstraints = [];
-                foreach ($excludeFilterCategories as $excludeFilterCategory) {
-                    $filterCategoryConstraints[] = $query->contains('filterCategories', $excludeFilterCategory);
-                }
-                $andConstraints[] = $query->logicalOr(...$filterCategoryConstraints);
+                $andConstraints[] = $hasAnyFilterCategory;
             } else {
-                $andConstraints[] = $query->logicalNot($query->contains('filterCategories', $excludeFilterCategories));
+                $andConstraints[] = $query->logicalNot($hasAnyFilterCategory);
             }
         }
         if ($viewListIdList !== null && $viewListIdList !== []) {
@@ -192,9 +199,16 @@ class EventController extends ActionController
             return;
         }
         $paginationConfiguration = $this->settings['list']['paginate'] ?? [];
-        $itemsPerPage = (int)max(1, (($paginationConfiguration['itemsPerPage'] ?? '') ?: 100));
+        $itemsPerPage = (int)($paginationConfiguration['itemsPerPage'] ?? 0);
+        if ($itemsPerPage < 1) {
+            $itemsPerPage = 100;
+        }
         $maximumNumberOfLinks = (int)($paginationConfiguration['maximumNumberOfLinks'] ?? 0);
         $currentPage = max(1, $this->request->hasArgument('currentPage') ? (int)$this->request->getArgument('currentPage') : 1);
+        if ($objects instanceof QueryResultInterface && (int)$objects->getQuery()->getLimit() > 0) {
+            // The QueryResultPaginator would overwrite the limit of the query
+            $objects = $objects->toArray();
+        }
         if ($objects instanceof QueryResultInterface) {
             $paginator = new QueryResultPaginator($objects, $currentPage, $itemsPerPage);
         } else {
@@ -204,10 +218,16 @@ class EventController extends ActionController
         /** @var NumberedPagination $pagination */
         $pagination = GeneralUtility::makeInstance(NumberedPagination::class, $paginator, $maximumNumberOfLinks);
 
+        // Keep the event of a detail view on the same page, both plugins use the same namespace
+        $currentEvent = $this->request->hasArgument('event') ? $this->request->getArgument('event') : null;
+
         $this->view->assignMultiple([
             'pagination' => [
                 'pagination' => $pagination,
                 'paginator' => $paginator,
+                'insertAbove' => (bool)($paginationConfiguration['insertAbove'] ?? false),
+                'insertBelow' => (bool)($paginationConfiguration['insertBelow'] ?? true),
+                'event' => is_scalar($currentEvent) ? $currentEvent : null,
             ],
         ]);
     }
@@ -227,7 +247,7 @@ class EventController extends ActionController
                 $event = $this->eventRepository->findByUid($eventId);
             }
             if (!($event instanceof Event)) {
-                $message = 'No news entry found!';
+                $message = 'No event found';
                 $response = GeneralUtility::makeInstance(ErrorController::class)->pageNotFoundAction(
                     $this->request,
                     $message
@@ -243,11 +263,22 @@ class EventController extends ActionController
             'settings' => $this->settings,
         ];
         $this->view->assignMultiple($assignedValues);
+        $eventUid = (int)$event->getUid();
+        $this->addCacheTags('tx_campus_events', 'tx_campus_events_' . $eventUid, self::EVENT_TABLE . '_' . $eventUid);
+        return $this->htmlResponse();
+    }
+
+    private function addCacheTags(string ...$tags): void
+    {
+        $cacheTags = array_map(static fn(string $tag): CacheTag => new CacheTag($tag), array_values($tags));
+        $this->getCacheDataCollector()->addCacheTags(...$cacheTags);
+    }
+
+    private function getCacheDataCollector(): CacheDataCollector
+    {
         $cacheDataCollector = $this->request->getAttribute('frontend.cache.collector');
         /** @var CacheDataCollector $cacheDataCollector */
-        $cacheTag = new CacheTag('tx_campus_events_' . $event->getUid());
-        $cacheDataCollector->addCacheTags($cacheTag);
-        return $this->htmlResponse();
+        return $cacheDataCollector;
     }
 
     protected function getErrorFlashMessage(): bool|string

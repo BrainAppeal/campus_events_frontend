@@ -4,7 +4,7 @@
     <h2>
     <f:if condition="{event.url}">
         <f:then>
-            <a href="{event.url}" target="_blank">{event.name}</a>
+            <f:link.typolink parameter="{event.url}" target="_blank">{event.name}</f:link.typolink>
         </f:then>
         <f:else>
             {event.name}

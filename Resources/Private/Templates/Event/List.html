@@ -9,7 +9,7 @@
 	</f:if>
 	<f:if condition="{settings.externalListUrl}">
 		<div class="wrap-show-all above">
-			<f:render section="ShowAllLink" arguments="{event: event, settings: settings}" />
+			<f:render section="ShowAllLink" arguments="{settings: settings}" />
 		</div>
 	</f:if>
 	<f:if condition="{events}">
@@ -22,10 +22,15 @@
 				</f:for>
 			</f:then>
 			<f:else>
+				<f:if condition="{pagination.insertAbove}">
+					<f:render partial="Event/Pagination" arguments="{pagination: pagination.pagination, paginator: pagination.paginator, event: pagination.event}" />
+				</f:if>
 				<f:for each="{pagination.paginator.paginatedItems}" as="event" iteration="iterator">
 					<f:render partial="Event/Item" arguments="{event: event, settings: settings}" />
 				</f:for>
-				<f:render partial="Event/Pagination" arguments="{pagination: pagination.pagination, paginator: pagination.paginator}" />
+				<f:if condition="{pagination.insertBelow}">
+					<f:render partial="Event/Pagination" arguments="{pagination: pagination.pagination, paginator: pagination.paginator, event: pagination.event}" />
+				</f:if>
 			</f:else>
 		</f:if>
 	</div>
@@ -33,17 +38,17 @@
 	</f:if>
 	<f:if condition="{settings.externalListUrl}">
 		<div class="wrap-show-all below">
-			<f:render section="ShowAllLink" arguments="{event: event, settings: settings}" />
+			<f:render section="ShowAllLink" arguments="{settings: settings}" />
 		</div>
 	</f:if>
 </f:section>
 
 <f:section name="ShowAllLink">
-	<a href="{settings.externalListUrl}" target="_blank" class="btn btn-outline primary">
+	<f:link.typolink parameter="{settings.externalListUrl}" target="_blank" class="btn btn-outline primary">
 		<span class="btn-icon">
 			<i class="fa fa-calendar-o" aria-hidden="true"></i>
 			<f:translate key="showAll">Show all</f:translate>
 		</span>
-	</a>
+	</f:link.typolink>
 </f:section>
 </html>

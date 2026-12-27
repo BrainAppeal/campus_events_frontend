@@ -36,7 +36,7 @@ settings:
   plugin.tx_campuseventsfrontend_event.persistence.storagePid:
     label: 'Storage PID'
     category: campusEventsFrontend.persistence
-    description: 'Default storage PID for event records. Leave empty to use the current fallback behavior.'
+    description: 'Default storage PID for event records (comma-separated list), used if no page is selected in the plugin. Leave empty to show the events of all pages.'
     type: string
     default: ''
   plugin.tx_campuseventsfrontend_event.settings.list.paginate.insertAbove:
@@ -51,33 +51,9 @@ settings:
     description: 'Render the pagination controls below the event list.'
     type: bool
     default: true
-  plugin.tx_campuseventsfrontend_event.settings.list.paginate.lessPages:
-    label: 'Less pages'
-    category: campusEventsFrontend.list.pagination
-    description: 'Number of pages to collapse on the lower side of the pagination.'
-    type: int
-    default: 1
-  plugin.tx_campuseventsfrontend_event.settings.list.paginate.morePages:
-    label: 'More pages'
-    category: campusEventsFrontend.list.pagination
-    description: 'Number of pages to collapse on the upper side of the pagination.'
-    type: int
-    default: 1
   plugin.tx_campuseventsfrontend_event.settings.list.paginate.maximumNumberOfLinks:
     label: 'Maximum number of links'
     category: campusEventsFrontend.list.pagination
     description: 'Maximum number of pagination links to render.'
     type: int
     default: 10
-  plugin.tx_campuseventsfrontend_event.settings.list.paginate.pagesBefore:
-    label: 'Pages before current page'
-    category: campusEventsFrontend.list.pagination
-    description: 'How many pages to show before the current page.'
-    type: int
-    default: 3
-  plugin.tx_campuseventsfrontend_event.settings.list.paginate.pagesAfter:
-    label: 'Pages after current page'
-    category: campusEventsFrontend.list.pagination
-    description: 'How many pages to show after the current page.'
-    type: int
-    default: 3

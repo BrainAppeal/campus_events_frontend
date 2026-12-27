@@ -27,7 +27,7 @@ class TemplateLayout implements SingletonInterface
      * Get available template layouts for a certain page
      *
      * @param int $pageUid
-     * @return array<int<0,max>, array<string, string>>
+     * @return list<array{label: string, value: string|int, allowedColPos?: string|int}>
      */
     public function getAvailableTemplateLayouts(int $pageUid): array
     {
@@ -52,23 +52,32 @@ class TemplateLayout implements SingletonInterface
         }
 
         // Add TsConfig values
-        foreach ($this->getTemplateLayoutsFromTsConfig($pageUid) as $templateKey => $title) {
+        $tsConfigLayouts = $this->getTemplateLayoutsFromTsConfig($pageUid);
+        foreach ($tsConfigLayouts as $templateKey => $title) {
+            if (!is_string($title)) {
+                // Sub-properties of a layout, e.g. "1.allowedColPos = 0,1", are read together with the layout itself
+                continue;
+            }
+            $layout = ['label' => $title, 'value' => $templateKey];
             if (str_starts_with($title, '--div--')) {
                 $optGroupParts = GeneralUtility::trimExplode(',', $title, true, 2);
-                $title = $optGroupParts[1];
-                $templateKey = $optGroupParts[0];
+                $layout = ['label' => $optGroupParts[1] ?? '', 'value' => $optGroupParts[0]];
             }
-            $templateLayouts[] = ['label' => $title, 'value' => $templateKey];
+            $allowedColPos = $tsConfigLayouts[$templateKey . '.']['allowedColPos'] ?? null;
+            if ($allowedColPos !== null) {
+                $layout['allowedColPos'] = $allowedColPos;
+            }
+            $templateLayouts[] = $layout;
         }
 
-        return $templateLayouts;
+        return array_values($templateLayouts);
     }
 
     /**
      * Get template layouts defined in TsConfig
      *
      * @param int $pageUid
-     * @return array<string, string>
+     * @return array<int|string, string|array<string, string>>
      */
     protected function getTemplateLayoutsFromTsConfig(int $pageUid): array
     {

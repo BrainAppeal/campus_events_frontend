@@ -1,5 +1,31 @@
 # CHANGELOG.md
 
+## 6.1.0 (2026-12-27)
+
+### Fixed
+- Fix type error when creating a new list plugin in the backend
+- Template layouts: `allowedColPos` is evaluated for layouts from TSconfig and `ext_localconf.php`
+- Fix wrong year in event dates at the turn of the year
+- Fix output of time ranges without end date
+- Exclude events of all selected filter categories, not only of the first one
+- Show events of all selected storage pages, not only of the first one
+- Limit is respected if the pagination is active
+- List and detail plugin can be used on the same page
+- Pagination links no longer contain unknown URL parameters
+- Update the cached event list after midnight and after editing events in the backend
+- Upgrade wizard migrates plugins without saved action to the list plugin and skips unknown actions
+- Upgrade wizard no longer changes elements that already use one of the new plugins
+
+### Changed
+- If no storage page is selected, `persistence.storagePid` is used. If this is empty as well, the events of all pages are shown
+- The time is displayed if start and end time are identical and not midnight
+- External links are created with typolink, the external list URL is optional and can be a page
+- `insertAbove` and `insertBelow` of the pagination settings are evaluated
+- The connector is required in version 6
+
+### Removed
+- Pagination settings without effect: `lessPages`, `morePages`, `pagesBefore`, `pagesAfter`
+
 ## 6.0.0 (2026-06-01)
 
 ### Added:

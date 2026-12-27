@@ -44,7 +44,8 @@ class ItemsProcFunc
      */
     public function user_templateLayout(array &$config): void
     {
-        $currentColPos = $config['flexParentDatabaseRow']['colPos'];
+        // The value is a string for new records (default values from the URL)
+        $currentColPos = (int)($config['flexParentDatabaseRow']['colPos'] ?? 0);
         $pageId = $this->getPageId((int)($config['flexParentDatabaseRow']['pid'] ?? 0));
 
         if ($pageId > 0) {
@@ -68,28 +69,17 @@ class ItemsProcFunc
     /**
      * Reduce the template layouts by the ones that are not allowed in given colPos
      *
-     * @param array<int<0,max>, array<string, string>> $templateLayouts
+     * @param list<array{label: string, value: string|int, allowedColPos?: string|int}> $templateLayouts
      * @param int $currentColPos
-     * @return array
+     * @return list<array{label: string, value: string|int, allowedColPos?: string|int}>
      */
     protected function reduceTemplateLayouts(array $templateLayouts, int $currentColPos): array
     {
-        $currentColPos = (int)$currentColPos;
-        $restrictions = [];
         $allLayouts = [];
-        foreach ($templateLayouts as $key => $layout) {
-            if (isset($layout['allowedColPos']) && str_ends_with($layout['value'] ?? '', '.')) {
-                $layoutKey = substr((string)$layout['value'], 0, -1);
-                $restrictions[$layoutKey] = GeneralUtility::intExplode(',', $layout['allowedColPos'], true);
-            } else {
-                $allLayouts[$key] = $layout;
-            }
-        }
-        if ($restrictions !== []) {
-            foreach ($restrictions as $restrictedIdentifier => $restrictedColPosList) {
-                if (!in_array($currentColPos, $restrictedColPosList, true)) {
-                    unset($allLayouts[$restrictedIdentifier]);
-                }
+        foreach ($templateLayouts as $layout) {
+            $allowedColPosList = GeneralUtility::intExplode(',', (string)($layout['allowedColPos'] ?? ''), true);
+            if ($allowedColPosList === [] || in_array($currentColPos, $allowedColPosList, true)) {
+                $allLayouts[] = $layout;
             }
         }
 

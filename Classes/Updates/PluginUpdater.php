@@ -28,6 +28,7 @@ use TYPO3\CMS\Install\Updates\UpgradeWizardInterface;
 class PluginUpdater implements UpgradeWizardInterface
 {
     public const DEPRECATED_PLUGIN_LIST_TYPE = 'campuseventsfrontend_event';
+    public const DEFAULT_CONTROLLER_ACTION = 'Event->list';
     public const MIGRATION_SETTINGS = [
         [
             'switchableControllerActions' => 'Event->list',
@@ -87,27 +88,36 @@ class PluginUpdater implements UpgradeWizardInterface
         $records = $this->getMigrationRecords();
 
         foreach ($records as $record) {
-            if (empty($record['pi_flexform'])) {
+            $flexFormContent = (string)($record['pi_flexform'] ?? '');
+            $flexFormData = $flexFormContent !== '' ? GeneralUtility::xml2array($flexFormContent) : [];
+            if (!is_array($flexFormData)) {
+                // Invalid XML
+                $flexFormData = [];
+            }
+            $flexFormData['data'] = is_array($flexFormData['data'] ?? null) ? $flexFormData['data'] : [];
+            $flexForm = $flexFormData['data'] !== []
+                ? $this->flexFormService->convertFlexFormContentToArray($flexFormContent)
+                : [];
+            // The list was the default action of the old plugin, if no action was saved
+            $targetCType = $this->getTargetCType(
+                (string)($flexForm['switchableControllerActions'] ?? '') ?: self::DEFAULT_CONTROLLER_ACTION
+            );
+            if ($targetCType === '') {
+                // Unknown actions cannot be migrated automatically
                 continue;
             }
-            $flexFormData = GeneralUtility::xml2array($record['pi_flexform']);
-            $flexForm = $this->flexFormService->convertFlexFormContentToArray($record['pi_flexform']);
-            if (empty($flexForm['switchableControllerActions'])) {
-                continue;
-            }
-            $targetCType = $this->getTargetCType($flexForm['switchableControllerActions']);
             $allowedSettings = $this->getAllowedSettingsFromFlexForm($targetCType);
 
             // Remove flexform data which do not exist in flexform of new plugin
             foreach ($flexFormData['data'] as $sheetKey => $sheetData) {
-                foreach ($sheetData['lDEF'] as $settingName => $setting) {
+                foreach ($sheetData['lDEF'] ?? [] as $settingName => $setting) {
                     if (!in_array($settingName, $allowedSettings, true)) {
                         unset($flexFormData['data'][$sheetKey]['lDEF'][$settingName]);
                     }
                 }
 
                 // Remove empty sheets
-                if (count($flexFormData['data'][$sheetKey]['lDEF']) < 1) {
+                if (($flexFormData['data'][$sheetKey]['lDEF'] ?? []) === []) {
                     unset($flexFormData['data'][$sheetKey]);
                 }
             }
@@ -132,6 +142,8 @@ class PluginUpdater implements UpgradeWizardInterface
             ->select('uid', 'list_type', 'pi_flexform')
             ->from('tt_content')
             ->where(
+                // Elements already changed to another type may still contain the old list_type
+                $queryBuilder->expr()->eq('CType', $queryBuilder->createNamedParameter('list')),
                 $queryBuilder->expr()->eq(
                     'list_type',
                     $queryBuilder->createNamedParameter(self::DEPRECATED_PLUGIN_LIST_TYPE)

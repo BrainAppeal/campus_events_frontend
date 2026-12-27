@@ -1,5 +1,6 @@
 <?php
 
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Utility\ExtensionUtility;
@@ -18,24 +19,25 @@ use TYPO3\CMS\Extbase\Utility\ExtensionUtility;
 defined('TYPO3') || die();
 
 $pluginConfig = ['event_list', 'event_show'];
+$majorVersion = (new Typo3Version())->getMajorVersion();
 foreach ($pluginConfig as $pluginName) {
-    $pluginNameForLabel = $pluginName;
-    ExtensionUtility::registerPlugin(
+    $contentTypeName = 'campuseventsfrontend_' . str_replace('_', '', $pluginName);
+    $flexFormFile = 'FILE:EXT:campus_events_frontend/Configuration/FlexForms/flexform_' . $pluginName . '.xml';
+    $registerPluginArguments = [
         'CampusEventsFrontend',
         GeneralUtility::underscoredToUpperCamelCase($pluginName),
         'LLL:EXT:campus_events_frontend/Resources/Private/Language/locallang_be.xlf:plugin.' . $pluginName . '.title',
         null,
-        //'news'
-    );
-
-    $contentTypeName = 'campuseventsfrontend_' . str_replace('_', '', $pluginName);
-    $flexformFileName = $pluginNameForLabel;
-
-    ExtensionManagementUtility::addPiFlexFormValue(
-        '*',
-        'FILE:EXT:campus_events_frontend/Configuration/FlexForms/flexform_' . $flexformFileName . '.xml',
-        $contentTypeName
-    );
+        'plugins',
+        '',
+    ];
+    if ($majorVersion >= 14) {
+        ExtensionUtility::registerPlugin(...[...$registerPluginArguments, $flexFormFile]);
+    } else {
+        // The FlexForm argument of registerPlugin() does not exist in TYPO3 v13, addPiFlexFormValue() is deprecated since v14
+        ExtensionUtility::registerPlugin(...$registerPluginArguments);
+        ExtensionManagementUtility::addPiFlexFormValue('*', $flexFormFile, $contentTypeName);
+    }
     $GLOBALS['TCA']['tt_content']['ctrl']['typeicon_classes'][$contentTypeName] = 'campus_events_frontend-plugin-event';
 
     $GLOBALS['TCA']['tt_content']['types'][$contentTypeName]['showitem'] = '
